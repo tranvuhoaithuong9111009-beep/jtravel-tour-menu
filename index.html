@@ -196,8 +196,16 @@
   }
   .cal-day.empty { visibility: hidden; }
   .cal-day.today { background: var(--navy); color: #fff; }
-  .cal-day.has-tour { background: #ccfbf1; color: #0f766e; font-weight: 800; }
+  .cal-day.has-tour { background: #ccfbf1; color: #0f766e; font-weight: 800; cursor: pointer; }
+  .cal-day.has-tour:hover { background: #99f6e4; transform: scale(1.08); }
   .cal-day.today.has-tour { background: var(--teal); color: #fff; }
+  .cal-day.cal-picked { outline: 2px solid var(--gold); background: var(--gold) !important; color: #fff !important; }
+  .date-filter-pill {
+    display: none; align-items: center; gap: 8px; background: #fef3c7; border: 1px solid #fcd34d;
+    color: #92400e; padding: 6px 12px; border-radius: 999px; font-size: 0.8rem; font-weight: 700; margin-bottom: 10px; width: fit-content;
+  }
+  .date-filter-pill.visible { display: inline-flex; }
+  .date-filter-pill button { background: #b45309; color: #fff; border: none; border-radius: 999px; padding: 2px 8px; font-size: 0.74rem; cursor: pointer; font-weight: 700; }
   .cal-legend { margin-top: 6px; padding-top: 5px; border-top: 1px dashed var(--border); font-size: 0.68rem; color: var(--muted); display: flex; justify-content: space-between; }
   body.has-fab .cal-widget { bottom: 78px; }
   .pax-pills { display: inline-flex; flex-wrap: wrap; gap: 4px; align-items: center; }
@@ -363,7 +371,12 @@
 
   <div class="stats-row">
     <span id="resultCount">Đang tải...</span>
-    <span id="syncStatus">Dữ liệu LKH Đầu TP.HCM · Zalo: <strong>0901 399 094 (Hoài Thương)</strong></span>
+    <span id="syncStatus">Dữ liệu LKH Đầu TP.HCM &amp; HN · Zalo: <strong>0901 399 094 (Hoài Thương)</strong></span>
+  </div>
+
+  <div class="date-filter-pill" id="dateFilterPill">
+    <span id="dateFilterText">📅 Đang lọc ngày:</span>
+    <button type="button" onclick="clearCalDateFilter()">✕ Xem tất cả</button>
   </div>
 
   <div class="grid" id="tourGrid"></div>
@@ -698,6 +711,7 @@ const MONTH_ORDER = [
 ];
 
 let selectedMonth = 0;
+let selectedCalDay = null; // { day: 17, month: 12 }
 let currentPax = 1;
 let calYear = 2026;
 let calMonth = 11; // 0-indexed: 11 = Tháng 12/2026
@@ -833,19 +847,41 @@ function toggleCalCollapse(evt) {
   document.getElementById("calCollapseBtn").textContent = w.classList.contains("collapsed") ? "▴" : "▾";
 }
 
+function selectCalDate(day, monthNum) {
+  if (selectedCalDay && selectedCalDay.day === day && selectedCalDay.month === monthNum) {
+    clearCalDateFilter();
+    return;
+  }
+  selectedCalDay = { day, month: monthNum };
+  selectedMonth = monthNum;
+  renderMonthBar();
+  renderCalendar();
+  render();
+  const tourGrid = document.getElementById("tourGrid");
+  if (tourGrid) tourGrid.scrollIntoView({ behavior: "smooth", block: "start" });
+}
+
+function clearCalDateFilter() {
+  selectedCalDay = null;
+  renderCalendar();
+  render();
+}
+
 function renderCalendar() {
   const mNum = calMonth + 1;
   document.getElementById("calMonthTitle").textContent = `Tháng ${String(mNum).padStart(2,"0")}/${calYear}`;
+  const dep = document.getElementById("depFilter") ? document.getElementById("depFilter").value : "ALL";
   const tourDays = new Set();
   RAW_DATA.forEach(d => {
+    if (dep !== "ALL" && (d.dep || "HCM") !== dep) return;
     if (d.month_num === mNum) {
       const m = (d.date || "").match(/^(\d{1,2})\//);
       if (m) tourDays.add(parseInt(m[1], 10));
     }
   });
 
-  const firstDay = new Date(calYear, calMonth, 1).getDay(); // 0=Sun..6=Sat
-  const offset = (firstDay + 6) % 7; // Convert to Mon=0..Sun=6
+  const firstDay = new Date(calYear, calMonth, 1).getDay();
+  const offset = (firstDay + 6) % 7;
   const daysInMonth = new Date(calYear, calMonth + 1, 0).getDate();
   const now = new Date();
   const isThisMonth = now.getFullYear() === calYear && now.getMonth() === calMonth;
@@ -855,17 +891,22 @@ function renderCalendar() {
   for (let i = 0; i < offset; i++) html += `<div class="cal-day empty">.</div>`;
   for (let d = 1; d <= daysInMonth; d++) {
     const cls = ["cal-day"];
+    const hasTour = tourDays.has(d);
     if (isThisMonth && now.getDate() === d) cls.push("today");
-    if (tourDays.has(d)) cls.push("has-tour");
-    html += `<div class="${cls.join(" ")}">${d}</div>`;
+    if (hasTour) cls.push("has-tour");
+    if (selectedCalDay && selectedCalDay.day === d && selectedCalDay.month === mNum) cls.push("cal-picked");
+    const clickAttr = hasTour ? `onclick="selectCalDate(${d}, ${mNum})" title="Bấm để xem các tour khởi hành ngày ${String(d).padStart(2,'0')}/${String(mNum).padStart(2,'0')}"` : "";
+    html += `<div class="${cls.join(" ")}" ${clickAttr}>${d}</div>`;
   }
   document.getElementById("calGrid").innerHTML = html;
 }
 
-function syncFromGoogleSheet() {
+function syncFromGoogleSheet(silent) {
   const btn = document.getElementById("syncBtn");
-  btn.textContent = "⏳ Đang đồng bộ (HCM & HN)...";
-  btn.disabled = true;
+  if (!silent) {
+    btn.textContent = "⏳ Đang đồng bộ (HCM & HN)...";
+    btn.disabled = true;
+  }
 
   let doneCount = 0;
   const freshRows = [];
@@ -897,11 +938,12 @@ function syncFromGoogleSheet() {
           RAW_DATA.forEach(d => { const k = `${d.dep||"HCM"}||${d.tab}`; if (d.pdf_url && !pdfByTab[k]) pdfByTab[k] = d.pdf_url; });
           const expanded = expandRows(freshRows);
           RAW_DATA = expanded.map(r => ({ ...r, pdf_url: r.pdf_url || pdfByTab[`${r.dep}||${r.tab}`] || "" }));
-          document.getElementById("syncStatus").innerHTML = `✅ Đã đồng bộ HCM &amp; HN lúc <strong>${new Date().toLocaleTimeString("vi-VN")}</strong>`;
+          document.getElementById("syncStatus").innerHTML = `✅ Tự động đồng bộ HCM &amp; HN lúc <strong>${new Date().toLocaleTimeString("vi-VN")}</strong>`;
           renderMonthBar();
+          renderCalendar();
           render();
-          showToast(`Đã cập nhật ${RAW_DATA.length} lịch bay (HCM & Hà Nội)!`);
-        } else {
+          if (!silent) showToast(`Đã cập nhật ${RAW_DATA.length} lịch bay (HCM & Hà Nội)!`);
+        } else if (!silent) {
           showToast("Không thể đồng bộ lúc này, đang dùng dữ liệu sẵn.");
         }
         btn.textContent = "🔄 Cập nhật chỗ";
@@ -975,8 +1017,10 @@ function renderMonthBar() {
     btn.innerHTML = `<span>${m.label}</span><span class="cnt">${cnt} lịch · ${m.sub}</span>`;
     btn.onclick = () => {
       selectedMonth = m.num;
+      selectedCalDay = null;
       document.querySelectorAll(".month-btn").forEach(b => b.classList.remove("active"));
       btn.classList.add("active");
+      renderCalendar();
       render();
     };
     mb.appendChild(btn);
@@ -1001,13 +1045,15 @@ function init() {
   document.getElementById("saleToggle").onchange = handleSaleToggle;
 
   ["searchInput", "depFilter", "groupFilter", "marketFilter", "priceFilter"].forEach(id => {
-    document.getElementById(id).addEventListener("input", render);
-    document.getElementById(id).addEventListener("change", render);
+    document.getElementById(id).addEventListener("input", () => { if (id === "depFilter") renderCalendar(); render(); });
+    document.getElementById(id).addEventListener("change", () => { if (id === "depFilter") renderCalendar(); render(); });
   });
 
   updateFab();
   renderCalendar();
   render();
+  // Auto-sync live from both Google Sheets 800ms after load
+  setTimeout(() => syncFromGoogleSheet(true), 800);
 }
 
 function render() {
@@ -1018,10 +1064,25 @@ function render() {
   const prc = document.getElementById("priceFilter").value;
   const pax = currentPax;
 
+  const pill = document.getElementById("dateFilterPill");
+  if (pill) {
+    if (selectedCalDay) {
+      document.getElementById("dateFilterText").textContent = `📅 Đang lọc các tour khởi hành ngày ${String(selectedCalDay.day).padStart(2,"0")}/${String(selectedCalDay.month).padStart(2,"0")}`;
+      pill.classList.add("visible");
+    } else {
+      pill.classList.remove("visible");
+    }
+  }
+
   const filtered = RAW_DATA.filter(d => {
     const itemDep = d.dep || "HCM";
     if (dep !== "ALL" && itemDep !== dep) return false;
     if (selectedMonth !== 0 && d.month_num !== selectedMonth) return false;
+    if (selectedCalDay) {
+      if (d.month_num !== selectedCalDay.month) return false;
+      const dm = (d.date || "").match(/^(\d{1,2})\//);
+      if (!dm || parseInt(dm[1], 10) !== selectedCalDay.day) return false;
+    }
     if (grp !== "ALL" && d.group !== grp) return false;
     if (mkt !== "ALL" && d.tab !== mkt) return false;
     if (prc !== "ALL") {
