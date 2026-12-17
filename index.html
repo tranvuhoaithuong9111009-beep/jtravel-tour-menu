@@ -271,6 +271,29 @@
   }
   .toast.show { opacity: 1; }
   .empty { text-align: center; padding: 48px 16px; color: var(--muted); grid-column: 1 / -1; }
+  /* 2-Page Navigation */
+  .page-nav {
+    background: #fff; border-bottom: 1px solid var(--border); padding: 8px 12px;
+    display: flex; justify-content: center; gap: 10px;
+  }
+  .page-tab {
+    border: 1px solid var(--border); background: #f8fafc; color: var(--navy);
+    padding: 9px 18px; border-radius: 999px; font-size: 0.86rem; font-weight: 700; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .page-tab.active { background: var(--navy); color: #fff; border-color: var(--navy); box-shadow: 0 4px 12px rgba(15,41,66,0.18); }
+  .page-section { display: none; }
+  .page-section.active { display: block; }
+  .intro-wrap { max-width: 960px; margin: 16px auto 32px; padding: 0 12px; display: flex; flex-direction: column; gap: 16px; }
+  .intro-card { background: #fff; border: 1px solid var(--border); border-radius: 16px; padding: 12px; box-shadow: 0 4px 16px rgba(15,41,66,0.06); }
+  .intro-card img { width: 100%; height: auto; border-radius: 12px; display: block; }
+  .intro-cta { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin-top: 4px; }
+  .intro-cta .cta-btn {
+    padding: 13px 22px; border-radius: 12px; font-size: 0.94rem; font-weight: 800;
+    border: none; cursor: pointer; text-decoration: none; text-align: center;
+  }
+  .cta-menu { background: var(--teal); color: #fff; }
+  .cta-zalo { background: #0068ff; color: #fff; }
   @media (min-width: 641px) {
     .modal-backdrop { align-items: center; }
     .modal-sheet { border-radius: 20px; }
@@ -301,6 +324,32 @@
   </div>
 </header>
 
+<div class="page-nav">
+  <button type="button" class="page-tab active" id="tabBtnIntro" onclick="switchPage('intro')">💌 Trang 1: Danh Thiếp &amp; Thư Ngỏ</button>
+  <button type="button" class="page-tab" id="tabBtnMenu" onclick="switchPage('menu')">🧭 Trang 2: Menu Chọn Tour 2026–2027</button>
+</div>
+
+<!-- TRANG 1: DANH THIẾP & THƯ NGỎ -->
+<div class="page-section active" id="pageIntro">
+  <div class="intro-wrap">
+    <div class="intro-card">
+      <img src="og-banner.jpg" alt="Danh thiếp Hoài Thương - Tour Quốc Tế &amp; Visa">
+    </div>
+    <div class="intro-cta">
+      <button type="button" class="cta-btn cta-menu" onclick="switchPage('menu')">🧭 Xem Menu &amp; Lịch Khởi Hành 2026–2027 →</button>
+      <a class="cta-btn cta-zalo" href="https://zalo.me/0901399094" target="_blank" rel="noopener">💬 Nhắn Zalo Hoài Thương (0901 399 094)</a>
+    </div>
+    <div class="intro-card">
+      <img src="thu-ngo.jpg" alt="Thư Ngỏ Hoài Thương">
+    </div>
+    <div class="intro-cta">
+      <button type="button" class="cta-btn cta-menu" onclick="switchPage('menu')">🧭 Sang Trang 2: Chọn Tour Ngay →</button>
+    </div>
+  </div>
+</div>
+
+<!-- TRANG 2: MENU CHỌN TOUR -->
+<div class="page-section" id="pageMenu">
 <div class="container">
   <div class="guide-pill">
     <span>💡 <strong>Cách dùng:</strong> Chọn tháng muốn đi → So sánh <strong>Điểm nổi bật</strong> &amp; <strong>Tình trạng chỗ</strong> → Chạm vào từng hàng ngày đi để tick chọn.</span>
@@ -368,6 +417,7 @@
 
   <div class="grid" id="tourGrid"></div>
 </div>
+</div><!-- /pageMenu -->
 
 <div class="fab-bar" id="fabBar">
   <div class="fab-info">
@@ -766,7 +816,17 @@ function showToast(msg) {
   setTimeout(() => t.classList.remove("show"), 2300);
 }
 
+function switchPage(page) {
+  const isIntro = (page === "intro");
+  document.getElementById("pageIntro").classList.toggle("active", isIntro);
+  document.getElementById("pageMenu").classList.toggle("active", !isIntro);
+  document.getElementById("tabBtnIntro").classList.toggle("active", isIntro);
+  document.getElementById("tabBtnMenu").classList.toggle("active", !isIntro);
+  window.scrollTo({ top: 0, behavior: "smooth" });
+}
+
 function handleSaleToggle(e) {
+  switchPage("menu");
   if (e.target.checked) {
     if (sessionStorage.getItem("jtv_partner_ok") === "1") {
       document.body.classList.add("sale-mode");
