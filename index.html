@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="vi">
 <head>
 <meta charset="UTF-8">
@@ -1294,6 +1294,123 @@ function holdSeatZalo(idx) {
 }
 
 init();
+</script>
+
+<script> này vào cuối file index.html của repo jtravel-tour-menu trên GitHub (ngay trước </body>).
+  ========================================================================= -->
+<script>
+(function () {
+  const WEB_LEADS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbwadU0h7XncuP0WL7qRPZfexyIDMOXU1yzSBaD-E9fWTlYmgI-mFDlhVpb2NRnYP9aOAg/exec';
+
+  function parseVndText(s) {
+    const digits = String(s || '').replace(/[^\d]/g, '');
+    return digits ? Number(digits) : 0;
+  }
+
+  function sendWebLeadToSheet(payload) {
+    if (!WEB_LEADS_SCRIPT_URL || WEB_LEADS_SCRIPT_URL.includes('DAN_URL_APPS_SCRIPT')) return;
+    try {
+      fetch(WEB_LEADS_SCRIPT_URL, {
+        method: 'POST',
+        mode: 'no-cors',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'web_lead', lead: payload })
+      }).catch(function () {});
+    } catch (e) {}
+  }
+
+  function genRefCode() {
+    return 'JTV-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+  }
+
+  // Bọc lại copySelected & holdSeatZalo để tự gắn Nguồn: Web LKH -> Zalo + Mã Ref và bắn ngầm về Google Sheets
+  if (typeof window.copySelected === 'function') {
+    const origCopySelected = window.copySelected;
+    window.copySelected = function (silentToast) {
+      origCopySelected.apply(this, arguments);
+      try {
+        const items = (typeof RAW_DATA !== 'undefined' && typeof pickedIds !== 'undefined')
+          ? RAW_DATA.filter(function (d) { return pickedIds.has(d.uid); })
+          : [];
+        if (!items.length) return;
+        const first = items[0];
+        const unitPrice = parseVndText(first.promo) || parseVndText(first.price);
+        const paxCount = (typeof currentPax !== 'undefined' && Number(currentPax) > 0) ? Number(currentPax) : 1;
+        const nameEl = document.getElementById('custName');
+        const phoneEl = document.getElementById('custPhone');
+        const paxEl = document.getElementById('custPax');
+        const refCode = genRefCode();
+
+        // Gắn dòng nhận diện nguồn Web LKH -> Zalo vào clipboard để dán sang CRM tự nhận diện ngay
+        setTimeout(function () {
+          navigator.clipboard.readText().then(function (txt) {
+            if (txt && txt.indexOf('Web LKH') === -1) {
+              navigator.clipboard.writeText(txt + '\n🌐 Nguồn: Web LKH → Zalo | Mã: #' + refCode).catch(function () {});
+            }
+          }).catch(function () {});
+        }, 60);
+
+        sendWebLeadToSheet({
+          refCode: refCode,
+          mode: (typeof partnerUnlocked !== 'undefined' && partnerUnlocked) ? 'CTV / Đối tác' : 'Khách lẻ',
+          tour: items.map(function (i) { return i.route; }).join(' + '),
+          departureDate: items.map(function (i) { return i.date; }).join(', '),
+          unitPrice: unitPrice,
+          pax: paxCount,
+          value: unitPrice * paxCount,
+          name: nameEl ? nameEl.value.trim() : '',
+          phone: phoneEl ? phoneEl.value.trim() : '',
+          notes: 'Click Mở Zalo từ giỏ chọn' + (paxEl && paxEl.value.trim() ? ' • ' + paxEl.value.trim() : '')
+        });
+      } catch (err) {}
+    };
+  }
+
+  if (typeof window.holdSeatZalo === 'function') {
+    const origHold = window.holdSeatZalo;
+    window.holdSeatZalo = function (idx) {
+      origHold.apply(this, arguments);
+      try {
+        const c = window.__CURRENT_CARDS__ && window.__CURRENT_CARDS__[idx];
+        if (!c) return;
+        const first = (c.items && c.items[0]) || {};
+        const unitPrice = parseVndText(first.promo) || parseVndText(first.price);
+        const paxCount = (typeof currentPax !== 'undefined' && Number(currentPax) > 0) ? Number(currentPax) : 1;
+        sendWebLeadToSheet({
+          refCode: genRefCode(),
+          mode: 'CTV / Đối tác',
+          tour: c.route || '',
+          departureDate: first.date || '',
+          unitPrice: unitPrice,
+          pax: paxCount,
+          value: unitPrice * paxCount,
+          name: '',
+          phone: '',
+          notes: 'Click Giữ chỗ / Check chỗ Zalo từ thẻ tour'
+        });
+      } catch (err) {}
+    };
+  }
+
+  // Ghi nhận cả khi khách bấm nút "💬 Chat Zalo Hoài Thương" trên header
+  document.addEventListener('click', function (e) {
+    const link = e.target.closest('a[href*="zalo.me"]');
+    if (link && !link.getAttribute('onclick')) {
+      sendWebLeadToSheet({
+        refCode: genRefCode(),
+        mode: 'Khách lẻ',
+        tour: 'Hỏi chung trên Web LKH',
+        departureDate: '',
+        unitPrice: 0,
+        pax: 1,
+        value: 0,
+        name: '',
+        phone: '',
+        notes: 'Click nút Chat Zalo Hoài Thương trên đầu trang'
+      });
+    }
+  });
+})();
 </script>
 </body>
 </html>
