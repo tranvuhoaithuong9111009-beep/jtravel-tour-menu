@@ -1295,12 +1295,39 @@ function holdSeatZalo(idx) {
 
 init();
 </script>
-
 <script> này vào cuối file index.html của repo jtravel-tour-menu trên GitHub (ngay trước </body>).
   ========================================================================= -->
 <script>
 (function () {
   const WEB_LEADS_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbzqRLM5B4PeVSOm87bo1zLVHFZLWqeTF0AqnHhCR4KBo29JrBvVeXxsvcZ08YQlTDh4bw/exec';
+  const IGNORE_KEY = 'jtv_ignore_self_track';
+
+  // Hỗ trợ đánh dấu máy cá nhân của Hoài Thương để KHÔNG tính lượt bấm / lượt click:
+  // Mở link 1 lần với ?notrack=1 (hoặc ?admin=1) -> lưu vĩnh viễn trên trình duyệt máy này.
+  // Nếu muốn bật lại để test, mở với ?trackme=1.
+  try {
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('notrack') === '1' || params.get('admin') === '1') {
+      localStorage.setItem(IGNORE_KEY, '1');
+      setTimeout(function () {
+        const badge = document.createElement('div');
+        badge.textContent = '🔇 Đã tắt thống kê lượt bấm cho máy Hoài Thương';
+        badge.style.cssText = 'position:fixed;bottom:14px;right:14px;z-index:99999;background:#1e293b;color:#fff;padding:8px 12px;border-radius:8px;font-size:12px;box-shadow:0 4px 12px rgba(0,0,0,.2);';
+        document.body.appendChild(badge);
+        setTimeout(function () { badge.remove(); }, 4000);
+      }, 300);
+    } else if (params.get('trackme') === '1') {
+      localStorage.removeItem(IGNORE_KEY);
+    }
+  } catch (e) {}
+
+  function isSelfIgnored() {
+    try {
+      return localStorage.getItem(IGNORE_KEY) === '1';
+    } catch (e) {
+      return false;
+    }
+  }
 
   function parseVndText(s) {
     const digits = String(s || '').replace(/[^\d]/g, '');
@@ -1308,6 +1335,7 @@ init();
   }
 
   function sendWebLeadToSheet(payload) {
+    if (isSelfIgnored()) return;
     if (!WEB_LEADS_SCRIPT_URL || WEB_LEADS_SCRIPT_URL.includes('DAN_URL_APPS_SCRIPT')) return;
     try {
       fetch(WEB_LEADS_SCRIPT_URL, {
@@ -1319,9 +1347,28 @@ init();
     } catch (e) {}
   }
 
-  function genRefCode() {
-    return 'JTV-' + Math.random().toString(36).slice(2, 6).toUpperCase();
+  function genRefCode(prefix) {
+    return (prefix || 'JTV-') + Math.random().toString(36).slice(2, 6).toUpperCase();
   }
+
+  // Ghi nhận lượt bấm vô link app (mỗi phiên mở link 1 lần, không tính máy Hoài Thương)
+  try {
+    if (!isSelfIgnored() && !sessionStorage.getItem('jtv_visit_logged')) {
+      sessionStorage.setItem('jtv_visit_logged', '1');
+      sendWebLeadToSheet({
+        refCode: genRefCode('VISIT-'),
+        mode: 'Lượt mở Web',
+        tour: 'Truy cập J Travel Tour Menu',
+        departureDate: '',
+        unitPrice: 0,
+        pax: 1,
+        value: 0,
+        name: '',
+        phone: '',
+        notes: 'Lượt bấm vô link app (Khách thực tế)'
+      });
+    }
+  } catch (e) {}
 
   // Bọc lại copySelected & holdSeatZalo để tự gắn Nguồn: Web LKH -> Zalo + Mã Ref và bắn ngầm về Google Sheets
   if (typeof window.copySelected === 'function') {
