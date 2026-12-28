@@ -1466,7 +1466,7 @@ init();
     padding: 16px; backdrop-filter: blur(2px);
   }
   #jtvPushModal {
-    width: 100%; max-width: 640px; max-height: 85vh;
+    width: 100%; max-width: 660px; max-height: 85vh;
     background: #fff; border-radius: 14px; overflow: hidden;
     box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
     display: flex; flex-direction: column;
@@ -1493,19 +1493,34 @@ init();
   }
   .jtv-push-summary {
     padding: 10px 12px; cursor: pointer; display: flex;
-    justify-content: space-between; align-items: center; gap: 8px;
+    justify-content: space-between; align-items: center; gap: 10px;
     font-weight: 700; color: #0f172a; font-size: 13.5px;
     list-style: none;
   }
   .jtv-push-summary::-webkit-details-marker { display: none; }
+  .jtv-push-title { flex: 1; min-width: 0; }
   .jtv-push-badge {
     font-size: 11px; padding: 2px 8px; border-radius: 999px;
     background: #fef3c7; color: #b45309; white-space: nowrap;
+    max-width: 220px; overflow: hidden; text-overflow: ellipsis; flex-shrink: 0;
   }
   .jtv-push-detail {
-    padding: 8px 12px 10px; background: #fff;
+    padding: 10px 12px; background: #fff;
     border-top: 1px solid #e2e8f0; font-size: 13px; color: #334155;
-    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px;
+  }
+  .jtv-push-actions {
+    grid-column: 1 / -1; display: flex; justify-content: flex-end; padding-top: 4px;
+  }
+  .jtv-push-go {
+    background: #0f766e; color: #fff; border: none; border-radius: 8px;
+    padding: 7px 14px; font-size: 12.5px; font-weight: 700; cursor: pointer;
+  }
+  .jtv-push-go:hover { background: #115e59; }
+  .jtv-card-highlight {
+    outline: 3px solid #0d9488 !important;
+    box-shadow: 0 0 0 6px rgba(13, 148, 136, 0.22) !important;
+    transition: box-shadow 0.3s ease;
   }
 </style>
 
@@ -1529,6 +1544,81 @@ init();
     }[m]));
   }
 
+  function normText(s) {
+    return String(s || '')
+      .toLowerCase()
+      .replace(/[-–—,|/()]+/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+  }
+
+  function jumpToTourFromPush(tourName) {
+    document.getElementById('jtvPushBackdrop').style.display = 'none';
+
+    const searchEl = document.getElementById('searchInput');
+    const depEl = document.getElementById('depFilter');
+    const grpEl = document.getElementById('groupFilter');
+    const mktEl = document.getElementById('marketFilter');
+    const prcEl = document.getElementById('priceFilter');
+
+    // Đặt lại bộ lọc để đảm bảo tìm thấy đầy đủ tuyến trong bảng
+    if (searchEl) searchEl.value = '';
+    if (grpEl) grpEl.value = 'ALL';
+    if (mktEl) mktEl.value = 'ALL';
+    if (prcEl) prcEl.value = 'ALL';
+
+    const hasHn = /\b(hn|hà nội)\b/i.test(tourName) && !/\bhcm\b/i.test(tourName);
+    const hasHcm = /\bhcm\b/i.test(tourName);
+    if (depEl) depEl.value = hasHn ? 'HN' : (hasHcm ? 'HCM' : 'ALL');
+
+    const firstMonthBtn = document.querySelector('#monthBar .month-btn');
+    if (firstMonthBtn) firstMonthBtn.click();
+    if (typeof window.clearCalDateFilter === 'function') {
+      try { window.clearCalDateFilter(); } catch (e) {}
+    }
+
+    setTimeout(() => {
+      const cleaned = normText(tourName)
+        .replace(/\b(jtv|hcm|hn|2025|2026|2027|tết|mùng\s*\d+|âm lịch|tour|tuyến)\b/g, ' ')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const tokens = cleaned.split(' ').filter(t => t.length >= 2);
+      const cards = Array.from(document.querySelectorAll('#tourGrid .card'));
+
+      let bestCard = null;
+      let bestScore = 0;
+
+      cards.forEach(card => {
+        const marketBadge = normText((card.querySelector('.b-market') || {}).textContent);
+        const routeTitle = normText((card.querySelector('.route-title') || {}).textContent);
+        const fullText = marketBadge + ' ' + routeTitle;
+
+        let score = 0;
+        if (cleaned && fullText.indexOf(cleaned) !== -1) score += 10;
+        tokens.forEach(tk => {
+          if (marketBadge.indexOf(tk) !== -1) score += 3;
+          else if (routeTitle.indexOf(tk) !== -1) score += 2;
+        });
+
+        if (score > bestScore) {
+          bestScore = score;
+          bestCard = card;
+        }
+      });
+
+      document.querySelectorAll('.jtv-card-highlight').forEach(el => el.classList.remove('jtv-card-highlight'));
+
+      if (bestCard) {
+        bestCard.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        bestCard.classList.add('jtv-card-highlight');
+        setTimeout(() => bestCard.classList.remove('jtv-card-highlight'), 4000);
+      } else if (searchEl && tokens.length > 0) {
+        searchEl.value = tokens.slice(0, 2).join(' ');
+        searchEl.dispatchEvent(new Event('input'));
+      }
+    }, 80);
+  }
+
   async function loadPushPopup() {
     try {
       const res = await fetch('./push-tours.json?t=' + Date.now());
@@ -1550,17 +1640,27 @@ init();
         return (
           '<details class="jtv-push-item"' + (idx === 0 ? ' open' : '') + '>' +
             '<summary class="jtv-push-summary">' +
-              '<span>▾ ' + esc(it.tour) + '</span>' +
+              '<span class="jtv-push-title">▾ ' + esc(it.tour) + '</span>' +
               (hasPromo ? '<span class="jtv-push-badge">🎁 ' + esc(it.promo) + '</span>' : '') +
             '</summary>' +
             '<div class="jtv-push-detail">' +
               '<div><b>Ngày khởi hành:</b> ' + esc(it.departDate) + '</div>' +
               '<div><b>Giá bán:</b> ' + esc(it.price) + '</div>' +
               '<div><b>Khuyến mãi:</b> ' + esc(it.promo) + '</div>' +
+              '<div class="jtv-push-actions">' +
+                '<button type="button" class="jtv-push-go" data-idx="' + idx + '">👉 Xem tour trong lịch khởi hành</button>' +
+              '</div>' +
             '</div>' +
           '</details>'
         );
       }).join('');
+
+      body.querySelectorAll('.jtv-push-go').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const item = items[Number(btn.dataset.idx)];
+          if (item) jumpToTourFromPush(item.tour);
+        });
+      });
 
       document.getElementById('jtvPushBackdrop').style.display = 'flex';
     } catch (err) {
