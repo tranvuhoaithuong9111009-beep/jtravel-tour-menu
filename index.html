@@ -1457,5 +1457,130 @@ init();
   });
 })();
 </script>
+
+<style>
+  #jtvPushBackdrop {
+    position: fixed; inset: 0; z-index: 9999;
+    background: rgba(15, 23, 42, 0.55);
+    display: flex; align-items: center; justify-content: center;
+    padding: 16px; backdrop-filter: blur(2px);
+  }
+  #jtvPushModal {
+    width: 100%; max-width: 640px; max-height: 85vh;
+    background: #fff; border-radius: 14px; overflow: hidden;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.28);
+    display: flex; flex-direction: column;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  }
+  .jtv-push-head {
+    background: linear-gradient(135deg, #0f766e, #0d9488);
+    color: #fff; padding: 14px 16px;
+    display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .jtv-push-head h2 {
+    margin: 0; font-size: 15px; font-weight: 800; letter-spacing: 0.2px;
+  }
+  .jtv-push-close {
+    background: rgba(255,255,255,0.2); color: #fff; border: none;
+    width: 30px; height: 30px; border-radius: 50%; cursor: pointer;
+    font-size: 16px; font-weight: 700; flex-shrink: 0;
+  }
+  .jtv-push-close:hover { background: rgba(255,255,255,0.35); }
+  .jtv-push-body { padding: 12px 16px; overflow-y: auto; }
+  .jtv-push-item {
+    border: 1px solid #e2e8f0; border-radius: 10px; margin-bottom: 8px;
+    overflow: hidden; background: #f8fafc;
+  }
+  .jtv-push-summary {
+    padding: 10px 12px; cursor: pointer; display: flex;
+    justify-content: space-between; align-items: center; gap: 8px;
+    font-weight: 700; color: #0f172a; font-size: 13.5px;
+    list-style: none;
+  }
+  .jtv-push-summary::-webkit-details-marker { display: none; }
+  .jtv-push-badge {
+    font-size: 11px; padding: 2px 8px; border-radius: 999px;
+    background: #fef3c7; color: #b45309; white-space: nowrap;
+  }
+  .jtv-push-detail {
+    padding: 8px 12px 10px; background: #fff;
+    border-top: 1px solid #e2e8f0; font-size: 13px; color: #334155;
+    display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px;
+  }
+</style>
+
+<div id="jtvPushBackdrop" style="display:none;">
+  <div id="jtvPushModal" role="dialog" aria-modal="true">
+    <div class="jtv-push-head">
+      <h2>🔥 CÁC TUYẾN ĐANG NHIỀU KHÁCH CHỌN - CÓ THỂ THAM GIA</h2>
+      <button class="jtv-push-close" onclick="document.getElementById('jtvPushBackdrop').style.display='none'" title="Đóng">✕</button>
+    </div>
+    <div class="jtv-push-body" id="jtvPushBody">
+      Đang tải danh sách tuyến...
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  const PUSH_SHEET_ID = '1oIE0efoopeXTrmXgm2mRRGNA7dsTuCTmd3oHWT5KZaw';
+  const PUSH_TAB_NAME = 'TOUR PUSH';
+  const GVIZ_URL =
+    'https://docs.google.com/spreadsheets/d/' + PUSH_SHEET_ID +
+    '/gviz/tq?tqx=out:json&headers=1&sheet=' + encodeURIComponent(PUSH_TAB_NAME);
+
+  function esc(s) {
+    return String(s || '').replace(/[&<>"']/g, m => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[m]));
+  }
+
+  async function loadPushPopup() {
+    try {
+      const res = await fetch(GVIZ_URL);
+      const text = await res.text();
+      const jsonStr = text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1);
+      const data = JSON.parse(jsonStr);
+      const rows = (data.table && data.table.rows) || [];
+
+      const items = rows.map(r => {
+        const c = r.c || [];
+        return {
+          tour: (c[0] && (c[0].f || c[0].v)) || '',
+          departDate: (c[1] && (c[1].f || c[1].v)) || '',
+          price: (c[2] && (c[2].f || c[2].v)) || '',
+          promo: (c[3] && (c[3].f || c[3].v)) || 'Không'
+        };
+      }).filter(it => (it.tour || it.departDate) && !/^tuyến\s*\/\s*tour$/i.test(String(it.tour).trim()));
+
+      if (items.length === 0) return;
+
+      const body = document.getElementById('jtvPushBody');
+      body.innerHTML = items.map((it, idx) => {
+        const hasPromo = it.promo && !/^không/i.test(it.promo);
+        return (
+          '<details class="jtv-push-item"' + (idx === 0 ? ' open' : '') + '>' +
+            '<summary class="jtv-push-summary">' +
+              '<span>▾ ' + esc(it.tour) + '</span>' +
+              (hasPromo ? '<span class="jtv-push-badge">🎁 ' + esc(it.promo) + '</span>' : '') +
+            '</summary>' +
+            '<div class="jtv-push-detail">' +
+              '<div><b>Ngày khởi hành:</b> ' + esc(it.departDate) + '</div>' +
+              '<div><b>Giá bán:</b> ' + esc(it.price) + '</div>' +
+              '<div><b>Khuyến mãi:</b> ' + esc(it.promo) + '</div>' +
+            '</div>' +
+          '</details>'
+        );
+      }).join('');
+
+      document.getElementById('jtvPushBackdrop').style.display = 'flex';
+    } catch (err) {
+      console.warn('Không tải được bảng TOUR PUSH:', err);
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', loadPushPopup);
+})();
+</script>
 </body>
 </html>
