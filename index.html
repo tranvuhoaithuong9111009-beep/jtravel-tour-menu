@@ -1523,12 +1523,6 @@ init();
 
 <script>
 (function () {
-  const PUSH_SHEET_ID = '1oIE0efoopeXTrmXgm2mRRGNA7dsTuCTmd3oHWT5KZaw';
-  const PUSH_TAB_NAME = 'TOUR PUSH';
-  const GVIZ_URL =
-    'https://docs.google.com/spreadsheets/d/' + PUSH_SHEET_ID +
-    '/gviz/tq?tqx=out:json&headers=1&sheet=' + encodeURIComponent(PUSH_TAB_NAME);
-
   function esc(s) {
     return String(s || '').replace(/[&<>"']/g, m => ({
       '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -1537,21 +1531,16 @@ init();
 
   async function loadPushPopup() {
     try {
-      const res = await fetch(GVIZ_URL);
-      const text = await res.text();
-      const jsonStr = text.substring(text.indexOf('{'), text.lastIndexOf('}') + 1);
-      const data = JSON.parse(jsonStr);
-      const rows = (data.table && data.table.rows) || [];
-
-      const items = rows.map(r => {
-        const c = r.c || [];
-        return {
-          tour: (c[0] && (c[0].f || c[0].v)) || '',
-          departDate: (c[1] && (c[1].f || c[1].v)) || '',
-          price: (c[2] && (c[2].f || c[2].v)) || '',
-          promo: (c[3] && (c[3].f || c[3].v)) || 'Không'
-        };
-      }).filter(it => (it.tour || it.departDate) && !/^tuyến\s*\/\s*tour$/i.test(String(it.tour).trim()));
+      const res = await fetch('./push-tours.json?t=' + Date.now());
+      if (!res.ok) return;
+      const data = await res.json();
+      const rawItems = Array.isArray(data) ? data : (Array.isArray(data.items) ? data.items : []);
+      const items = rawItems.map(it => ({
+        tour: it.tour || '',
+        departDate: it.departDate || '',
+        price: it.price || '',
+        promo: it.promo || 'Không'
+      })).filter(it => it.tour || it.departDate);
 
       if (items.length === 0) return;
 
