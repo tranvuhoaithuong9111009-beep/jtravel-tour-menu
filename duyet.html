@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kiểm Duyệt Tự Động — J Travel LKH &amp; Zalo Push</title>
+  <link rel="icon" type="image/png" href="icon.png" />
+  <style>
+    :root {
+      --bg: #f8fafc;
+      --card: #ffffff;
+      --border: #e2e8f0;
+      --text: #0f172a;
+      --muted: #475569;
+      --navy: #0f2942;
+      --teal: #0f766e;
+      --teal-soft: #ecfeff;
+      --green: #15803d;
+      --green-bg: #dcfce7;
+      --amber: #b45309;
+      --amber-bg: #fef3c7;
+      --red: #b91c1c;
+      --red-bg: #fee2e2;
+      --link: #0369a1;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; background: var(--bg); color: var(--text); font-size: 13.5px; line-height: 1.45; }
+    a { color: var(--link); text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .wrap { max-width: 1280px; margin: 0 auto; padding: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-bottom: 14px; box-shadow: 0 1px 3px rgba(15, 23, 42, 0.04); }
+    .topbar { background: linear-gradient(135deg, var(--navy), var(--teal)); color: #fff; border-radius: 14px; padding: 16px 18px; margin-bottom: 14px; }
+    .topbar h1 { margin: 0; font-size: 19px; font-weight: 800; }
+    .topbar p { margin: 4px 0 0; font-size: 12.5px; opacity: 0.9; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .between { justify-content: space-between; }
+    .btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 13px; border-radius: 9px; font-size: 12.5px; font-weight: 700; border: 1px solid var(--border); background: #fff; color: var(--text); cursor: pointer; text-decoration: none; }
+    .btn:hover { background: #f1f5f9; text-decoration: none; }
+    .btn-primary { background: var(--teal); color: #fff; border-color: var(--teal); }
+    .btn-primary:hover { background: #115e59; }
+    .btn-amber { background: #d97706; color: #fff; border-color: #d97706; }
+    .btn-danger { background: var(--red-bg); color: var(--red); border-color: #fecaca; }
+    .badge { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 700; border: 1px solid var(--border); background: #f8fafc; }
+    .badge-ok { background: var(--green-bg); color: var(--green); border-color: #bbf7d0; }
+    .badge-warn { background: var(--amber-bg); color: var(--amber); border-color: #fde68a; }
+    .badge-err { background: var(--red-bg); color: var(--red); border-color: #fecaca; }
+    .badge-teal { background: var(--teal-soft); color: var(--teal); border-color: #a5f3fc; }
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 10px; margin-top: 12px; }
+    .kpi { background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2); border-radius: 10px; padding: 10px 12px; }
+    .kpi-lbl { font-size: 11.5px; opacity: 0.85; }
+    .kpi-val { font-size: 17px; font-weight: 800; margin-top: 2px; }
+    .kpi-sub { font-size: 11.5px; opacity: 0.85; margin-top: 2px; }
+    .tabs { display: flex; overflow-x: auto; gap: 8px; margin-bottom: 14px; padding-bottom: 2px; }
+    .tab-btn { white-space: nowrap; padding: 9px 14px; border-radius: 10px; border: 1px solid var(--border); background: #fff; font-weight: 700; font-size: 13px; color: var(--muted); cursor: pointer; }
+    .tab-btn.active { background: var(--navy); color: #fff; border-color: var(--navy); }
+    .pane { display: none; }
+    .pane.active { display: block; }
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; background: #fff; }
+    th, td { padding: 8px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th { background: #f1f5f9; font-weight: 700; white-space: nowrap; }
+    tr:hover td { background: #f8fafc; }
+    input[type="text"], input[type="password"], input[type="search"], select, textarea {
+      width: 100%; padding: 7px 10px; border: 1px solid #cbd5e1; border-radius: 8px; font-size: 12.5px; font-family: inherit; background: #fff;
+    }
+    textarea { min-height: 110px; resize: vertical; }
+    .tbl-inp { padding: 4px 6px !important; font-size: 12px !important; }
+    .pre-box { background: #0f172a; color: #e2e8f0; border-radius: 9px; padding: 12px; font-family: ui-monospace, Menlo, monospace; font-size: 12px; white-space: pre-wrap; max-height: 280px; overflow-y: auto; margin-top: 8px; }
+    .hidden { display: none !important; }
+    .toast { position: fixed; bottom: 18px; right: 18px; z-index: 99; background: var(--navy); color: #fff; padding: 10px 15px; border-radius: 10px; font-weight: 600; font-size: 13px; box-shadow: 0 8px 24px rgba(0,0,0,0.2); }
+    .lock-box { max-width: 420px; margin: 60px auto; }
+  </style>
+</head>
+<body>
+
+  <!-- Lock Gate -->
+  <div id="lockGate" class="wrap">
+    <div class="card lock-box">
+      <h2 style="margin:0 0 6px;color:var(--navy);">🔒 Trang Kiểm Duyệt Nội Bộ J Travel</h2>
+      <p style="margin:0 0 12px;color:var(--muted);font-size:13px;">Nhập mật mã đối tác / điều hành (giống J Menu, mặc định <b>JTV2026</b>) để mở bảng kiểm duyệt Zalo Push &amp; PDF Drive.</p>
+      <input type="password" id="unlockInput" placeholder="Nhập mã (VD: JTV2026)..." style="margin-bottom:10px;" />
+      <button type="button" id="unlockBtn" class="btn btn-primary" style="width:100%;justify-content:center;">Mở Trang Kiểm Duyệt</button>
+      <div id="unlockErr" class="hidden" style="color:var(--red);margin-top:8px;font-size:12.5px;font-weight:600;">Mật mã chưa đúng!</div>
+    </div>
+  </div>
+
+  <!-- Main Portal -->
+  <div id="mainApp" class="wrap hidden">
+    <header class="topbar">
+      <div class="row between">
+        <div>
+          <h1>📋 Trang Kiểm Duyệt Kết Quả Quét Zalo Push &amp; PDF Drive</h1>
+          <p>
+            Luồng 1 (Drive): Tự động cập nhật ngay khi thêm/sửa/xóa file ·
+            Luồng 2 (Zalo): Chỉ quét khung 08:00–12:00 trưa ·
+            <span id="liveTimestamp">Đang tải dữ liệu live...</span>
+          </p>
+        </div>
+        <div class="row">
+          <button type="button" id="btnReloadAll" class="btn">🔄 Tải lại dữ liệu Live</button>
+          <a href="index.html" target="_blank" class="btn btn-primary">🌐 Mở J Menu Live ↗</a>
+        </div>
+      </div>
+
+      <div class="row" style="margin-top:10px;">
+        <a href="https://docs.google.com/spreadsheets/d/1mjNg51STn2D6EBqgBUN0AKlida2VRbqyOl4YY6Xz6Io/edit" target="_blank" class="btn">📊 Google Sheet Đầu HCM ↗</a>
+        <a href="https://docs.google.com/spreadsheets/d/11VvDoECazWvtFtIGMAQ-8s0n2G4v7vavSfP5SToDQEs/edit" target="_blank" class="btn">📊 Google Sheet Đầu HN ↗</a>
+        <a href="https://drive.google.com/drive/folders/1R_3BSGyROHP9tzsqScLC9xv6LHGhPeuL" target="_blank" class="btn">📁 Thư mục PDF gốc (J TRAVEL) ↗</a>
+        <a href="https://drive.google.com/drive/folders/1IVWSmnVS9Zw_S6RkyaCGeEUQlIWDN2BP" target="_blank" class="btn">⚙️ Bộ Cài Extension &amp; Apps Script ↗</a>
+      </div>
+
+      <div class="kpis" id="kpiBar"></div>
+    </header>
+
+    <nav class="tabs">
+      <button type="button" class="tab-btn active" data-tab="zalo">1. Kiểm Duyệt Kết Quả Quét Zalo (<span id="zaloBadge">0</span>)</button>
+      <button type="button" class="tab-btn" data-tab="pdfs">2. Đối Chiếu PDF Drive ↔ Sheet Live (<span id="pdfBadge">0</span>)</button>
+      <button type="button" class="tab-btn" data-tab="live">3. Toàn Bộ Dữ Liệu Live 30 Tab (<span id="liveBadge">0</span>)</button>
+      <button type="button" class="tab-btn" data-tab="settings">4. Cài Đặt Duyệt &amp; Ghi Sheet</button>
+    </nav>
+
+    <!-- TAB 1: ZALO REVIEW -->
+    <section id="pane-zalo" class="pane active">
+      <div class="card">
+        <div class="row between" style="margin-bottom:10px;">
+          <div>
+            <h2 style="margin:0;font-size:16px;">Kết quả quét Zalo Push mới nhất (từ các Group JTV)</h2>
+            <p id="zaloMetaText" style="margin:4px 0 0;color:var(--muted);font-size:12.5px;">Đang đọc zalo-pending.json &amp; push-tours.json...</p>
+          </div>
+          <div class="row">
+            <button type="button" id="btnApproveSelectedZalo" class="btn btn-primary">✓ Duyệt mục đã chọn → Đẩy lên Sheet &amp; J Menu</button>
+            <button type="button" id="btnCopyZaloJson" class="btn">📋 Copy JSON</button>
+          </div>
+        </div>
+        <div id="groupsScannedRow" class="row" style="margin-bottom:10px;"></div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th style="width:36px;"><input type="checkbox" id="chkAllZalo" checked /></th>
+                <th>Group Zalo nguồn</th>
+                <th>Đầu</th>
+                <th>Tuyến tour</th>
+                <th>Ngày bay</th>
+                <th>Giá bán</th>
+                <th>Giá KM</th>
+                <th>Sure</th>
+                <th>Pend</th>
+                <th>Com</th>
+                <th>Hiển thị ô Sheet KM</th>
+                <th>Trạng thái</th>
+              </tr>
+            </thead>
+            <tbody id="zaloReviewTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 6px;font-size:15px;">⚡ Dán trực tiếp tin nhắn Zalo từ các Group để bóc tách &amp; duyệt ngay tại đây</h3>
+        <p style="margin:0 0 8px;color:var(--muted);font-size:12.5px;">
+          Nếu bạn chưa cài Extension Chrome hoặc muốn kiểm tra nhanh tin Push từ 3 group (Nga, Cebu, Hàn Quốc...), chọn hoặc gõ tên group rồi dán tin nhắn vào đây — hệ thống sẽ tự bỏ tên từng người giữ chỗ, chỉ lấy Giá bán, Giá KM, Sure, Pend, Com.
+        </p>
+        <div class="row" style="margin-bottom:8px;">
+          <div style="flex:1;min-width:200px;">
+            <input type="text" id="pasteGroupHint" placeholder="Tên Group Zalo (VD: JTV - NGA - HCM 2027)" />
+          </div>
+          <button type="button" id="btnParsePasteWeb" class="btn btn-primary">⚡ Bóc tách &amp; Thêm vào bảng kiểm duyệt trên</button>
+        </div>
+        <textarea id="pasteRawZalo" placeholder="Dán toàn bộ tin nhắn Push tour từ Zalo vào đây..."></textarea>
+      </div>
+
+      <div class="card">
+        <h3 style="margin:0 0 6px;font-size:14px;">Đang phát hành hiện tại trên J Menu (push-tours.json)</h3>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Tuyến tour</th><th>Ngày đi</th><th>Giá gốc</th><th>Nội dung Push hiện tại</th></tr>
+            </thead>
+            <tbody id="publishedPushTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PDF <-> SHEET -->
+    <section id="pane-pdfs" class="pane">
+      <div class="card">
+        <div class="row between" style="margin-bottom:8px;">
+          <div class="row">
+            <select id="pdfDepFilter" style="width:140px;">
+              <option value="ALL">Đầu: Tất cả</option>
+              <option value="HCM">Chỉ Đầu HCM</option>
+              <option value="HN">Chỉ Đầu HN</option>
+            </select>
+            <input type="search" id="pdfSearch" placeholder="Tìm file PDF, tên tab, tuyến tour..." style="width:260px;" />
+          </div>
+          <button type="button" id="btnCopyAuditNotes" class="btn">📋 Copy báo cáo kiểm tra PDF</button>
+        </div>
+        <p style="margin:0;color:var(--muted);font-size:12.5px;">Mọi file PDF trong Drive <b>J TRAVEL</b> đều được giữ nguyên (không lọc trùng tuyến) và đối chiếu trực tiếp với số dòng thực tế đang live trên Google Sheets.</p>
+      </div>
+      <div id="pdfCardsWrap"></div>
+    </section>
+
+    <!-- TAB 3: LIVE 30 TABS -->
+    <section id="pane-live" class="pane">
+      <div class="card">
+        <div class="row" style="margin-bottom:8px;">
+          <select id="liveDepFilter" style="width:140px;">
+            <option value="ALL">Tất cả Đầu</option>
+            <option value="HCM">Đầu HCM</option>
+            <option value="HN">Đầu HN</option>
+          </select>
+          <select id="liveTabFilter" style="width:230px;">
+            <option value="ALL">Tất cả Tab</option>
+          </select>
+          <input type="search" id="liveSearch" placeholder="Tìm tuyến, ngày đi, giá, KM, Com..." style="flex:1;min-width:220px;" />
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Đầu / Tab</th><th>Hành trình</th><th>Tháng</th><th>Ngày khởi hành</th><th>Giá bán</th><th>COM</th><th>Giá KM / Chỗ</th></tr>
+            </thead>
+            <tbody id="liveRowsTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 4: SETTINGS -->
+    <section id="pane-settings" class="pane">
+      <div class="card" style="max-width:640px;">
+        <h2 style="margin:0 0 6px;font-size:16px;">Kết nối để Duyệt &amp; Ghi thẳng từ Trang Web này</h2>
+        <p style="margin:0 0 12px;color:var(--muted);font-size:12.5px;">Thông tin chỉ lưu trên trình duyệt cá nhân của bạn (<code>localStorage</code>), không bao giờ gửi lên server công khai.</p>
+        <label style="display:block;font-weight:700;margin:8px 0 4px;">GitHub Token (Personal Access Token có quyền repo)</label>
+        <input type="password" id="cfgGhToken" placeholder="ghp_..." />
+        <label style="display:block;font-weight:700;margin:8px 0 4px;">Google Apps Script Web App URL (từ Code.gs)</label>
+        <input type="text" id="cfgGasUrl" placeholder="https://script.google.com/macros/s/.../exec" />
+        <div class="row" style="margin-top:12px;">
+          <button type="button" id="btnSaveCfgWeb" class="btn btn-primary">💾 Lưu cấu hình trên máy này</button>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script>
+    const PARTNER_CODES = ["JTV2026", "HOAITHUONG", "0901399094"];
+    const SHEET_ID_HCM = "1mjNg51STn2D6EBqgBUN0AKlida2VRbqyOl4YY6Xz6Io";
+    const SHEET_ID_HN = "11VvDoECazWvtFtIGMAQ-8s0n2G4v7vavSfP5SToDQEs";
+    const GH_OWNER = "tranvuhoaithuong9111009-beep";
+    const GH_REPO = "jtravel-tour-menu";
+    const GH_BRANCH = "main";
+
+    // Inline Zalo Parser (same logic as extension parser.js — NO individual holder names!)
+    const ZaloParser = (() => {
+      const cleanText = (s) => String(s || "").normalize("NFC").replace(/\u00a0/g, " ").replace(/\u200b/g, "").trim();
+      const formatVnd = (n) => {
+        const v = Math.round(Number(n) || 0);
+        return v > 0 ? v.toString().replace(/\B(?=(\d{3})+(?!\d))/g, ".") : "";
+      };
+      function parseVndAmount(raw) {
+        const s = cleanText(raw).toLowerCase();
+        if (!s) return 0;
+        const mTr = s.match(/(\d{1,3})\s*(?:tr|tri[eệ]u)\s*(\d{1,3})?/);
+        if (mTr) {
+          let total = parseInt(mTr[1], 10) * 1000000;
+          if (mTr[2]) total += parseInt(mTr[2].padEnd(3, "0").slice(0, 3), 10) * 1000;
+          return total;
+        }
+        const mFull = s.match(/(\d{1,3}(?:[.,]\d{3}){1,2})/);
+        if (mFull) {
+          const val = parseInt(mFull[1].replace(/[^\d]/g, ""), 10);
+          if (val >= 100000) return val;
+        }
+        return 0;
+      }
+      function parseCommission(text) {
+        const m = cleanText(text).match(/\b(?:hh|hoa\s*h[oồ]ng|com|comm)\s*[:\-]?\s*(\d{1,3}(?:[.,]\d{3}){1,2}|\d{1,2}\s*(?:tr|tri[eệ]u)(?:\s*\d{1,3})?)/i);
+        return m ? formatVnd(parseVndAmount(m[1])) : "";
+      }
+      function parseSeatCounts(text) {
+        const s = cleanText(text);
+        let sure = null, pend = null, openSeats = null;
+        const isFull = /\bFULL(?:\s*ĐO[ÀA]N|\s*CH[ỖO])?\b/i.test(s);
+        const topLevel = s.replace(/\([^)]*\)/g, " ");
+        const mA = topLevel.match(/\b(\d{1,3})\s*A\s*(?:\+\s*\d+\s*(?:TL|HDV|C|E|INF))/i);
+        const mSureTop = topLevel.match(/\bsure\s*[:\-]?\s*(\d{1,3})\b/i);
+        if (mA) sure = parseInt(mA[1], 10);
+        else if (mSureTop) sure = parseInt(mSureTop[1], 10);
+        else {
+          const mAny = s.match(/\bsure\s*[:\-]?\s*(\d{1,3})\b/i);
+          if (mAny) sure = parseInt(mAny[1], 10);
+        }
+        let pendTotal = 0, foundPend = false;
+        const pms = [...s.matchAll(/\b(?:pend(?:ing)?|pd|hold|gi[ữư])\s*[:\-]?\s*(\d{1,3})\b/gi)];
+        if (pms.length) {
+          pms.forEach(m => pendTotal += parseInt(m[1], 10));
+          foundPend = true;
+        } else {
+          const mList = s.match(/\b(?:pend(?:ing)?|pd|hold)\s*[:\-]\s*([^|.;\n]+)/i);
+          if (mList) {
+            const nums = [...(" " + mList[1]).matchAll(/[^\d](\d{1,2})\b/g)].map(m => parseInt(m[1], 10));
+            if (nums.length) { pendTotal += nums.reduce((a, b) => a + b, 0); foundPend = true; }
+          }
+        }
+        const sbs = [...s.matchAll(/\bsb\s*[:\-]?\s*(\d{1,2})\b/gi)];
+        if (sbs.length) { sbs.forEach(m => pendTotal += parseInt(m[1], 10)); foundPend = true; }
+        if (foundPend) pend = pendTotal;
+        const mOpen = s.match(/\bc[oò]n(?:\s*nh[aậ]n)?\s*(\d{1,3})(?:\s*(?:ch[oỗ]|kh[aá]ch|pax|slot))?\b/i);
+        if (mOpen) openSeats = parseInt(mOpen[1], 10);
+        return { sure, pend, openSeats, isFull };
+      }
+      function extractDateKey(text) {
+        const m = String(text || "").match(/\b(\d{1,2})\/(\d{1,2})\b/);
+        return m ? `${String(parseInt(m[1], 10)).padStart(2, "0")}/${String(parseInt(m[2], 10)).padStart(2, "0")}` : "";
+      }
+      function detectDepHint(text) {
+        const u = cleanText(text).normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toUpperCase();
+        const hn = /\b(?:HN|HA NOI)\b|\(\s*HN\s*\)|\[\s*HA NOI\s*\]/.test(u);
+        const hcm = /\b(?:HCM|SG|SGN|TP\.?\s*HCM)\b|\(\s*(?:SG|HCM|SGN)\s*\)|\[\s*HCM\s*\]/.test(u);
+        return hn && !hcm ? "HN" : hcm && !hn ? "HCM" : "";
+      }
+      function formatPromoSummary(item) {
+        const parts = [];
+        if (item.sure !== null && item.sure !== undefined && item.sure !== "") parts.push(`Sure: ${item.sure}`);
+        if (item.pend !== null && item.pend !== undefined && item.pend !== "") parts.push(`Pend: ${item.pend}`);
+        if (item.isFull) parts.push("FULL");
+        else if (item.openSeats !== null && item.openSeats !== undefined) parts.push(`Còn ${item.openSeats} chỗ`);
+        const st = parts.join(" | ");
+        if (item.promoPrice && st) return `${item.promoPrice} (${st})`;
+        if (item.promoPrice) return item.promoPrice;
+        return st || "Không";
+      }
+      function parse(rawText, groupHint = "") {
+        const text = cleanText(rawText);
+        if (!text) return [];
+        const lines = text.split(/\n+/).map(cleanText).filter(Boolean);
+        let tour = cleanText(groupHint || "");
+        for (const ln of lines.slice(0, 4)) {
+          const s = ln.replace(/@All/gi, "").replace(/[🔥💥🎁🌹🧧📌✨⚡]+/g, "").replace(/\bH[oô]m nay ng[aà]y\s*\d{1,2}\/\d{1,2}(?:\/\d{2,4})?\b[:\-]?/gi, "").trim();
+          if (s.length >= 4 && !(/^\d{1,2}\/\d{1,2}/.test(s) && /\d{2}tr|\d{2}[.,]\d{3}/i.test(s))) {
+            tour = groupHint ? `${groupHint} · ${s}`.slice(0, 100) : s.slice(0, 90);
+            break;
+          }
+        }
+        if (!tour) tour = "TOUR PUSH ZALO";
+        const defDep = detectDepHint(`${groupHint} ${lines.slice(0, 3).join(" ")}`);
+        const defCom = parseCommission(text);
+        const chunks = text.includes("💥") ? text.split("💥").map(cleanText).filter(Boolean) : lines;
+        let curBase = "", curPromo = "", curCom = defCom;
+        const out = [];
+        for (const ch of chunks) {
+          if (/h[oô]m nay ng[aà]y\s*\d{1,2}\/\d{1,2}/i.test(ch) && !/\b(sure|pend|pd|hold|km|gi[aả]m|hh|com|tr\d|\.\d{3}\.\d{3}|c[oò]n\s*\d+)\b/i.test(ch)) continue;
+          const cCom = parseCommission(ch);
+          if (cCom) curCom = cCom;
+          const mArr = ch.match(/(\d{1,3}(?:[.,]\d{3}){2}|\d{2}tr\d{0,3})\s*(?:→|->|=>)\s*(?:KM\s*)?(\d{1,3}(?:[.,]\d{3}){2}|\d{2}tr\d{0,3})/i);
+          const dk = extractDateKey(ch);
+          if (mArr && !dk) { curBase = formatVnd(parseVndAmount(mArr[1])); curPromo = formatVnd(parseVndAmount(mArr[2])); continue; }
+          if (!dk) continue;
+          const mDR = ch.match(/(\d{1,2}\/\d{1,2}(?:\s*[-–—]\s*\d{1,2}\/\d{1,2})?(?:\s*\([^)]+\))?)/);
+          const departDate = mDR ? mDR[1].trim() : dk;
+          const depHint = detectDepHint(ch) || defDep;
+          let baseAmt = parseVndAmount(curBase), promoAmt = 0;
+          if (mArr) { baseAmt = parseVndAmount(mArr[1]); promoAmt = parseVndAmount(mArr[2]); }
+          else {
+            const mKm = ch.match(/(?:km|gi[aá]\s*km|ưu\s*đ[aã]i\s*c[oò]n)\s*[:\-]?\s*(\d{1,3}(?:[.,]\d{3}){2}|\d{2}tr\d{0,3})/i);
+            if (mKm) promoAmt = parseVndAmount(mKm[1]);
+            const mBp = ch.match(/(\d{2}\s*tr\s*\d{1,3}|\d{2}[.,]\d{3}[.,]\d{3})/i);
+            if (!baseAmt && mBp) baseAmt = parseVndAmount(mBp[1]);
+            if (!promoAmt && curPromo) promoAmt = parseVndAmount(curPromo);
+            const mDisc = text.match(/gi[aả]m(?:\s*ngay)?\s*(\d{1,2})\s*(?:tr|tri[eệ]u)/i);
+            if (!promoAmt && mDisc && baseAmt > parseInt(mDisc[1], 10) * 1000000) promoAmt = baseAmt - parseInt(mDisc[1], 10) * 1000000;
+          }
+          const seats = parseSeatCounts(ch);
+          if (!(promoAmt > 0 || seats.sure !== null || seats.pend !== null || seats.openSeats !== null || seats.isFull || cCom)) continue;
+          const item = {
+            sourceGroup: cleanText(groupHint || ""),
+            tour, depHint, departDate, dateKey: dk,
+            price: formatVnd(baseAmt), promoPrice: formatVnd(promoAmt),
+            sure: seats.sure, pend: seats.pend, openSeats: seats.openSeats, isFull: seats.isFull,
+            com: cCom || curCom, checked: true, status: "pending_review"
+          };
+          item.promo = formatPromoSummary(item);
+          out.push(item);
+        }
+        return out;
+      }
+      return { parse, formatPromoSummary };
+    })();
+
+    let pendingState = { updatedAt: "", status: "", groupsScanned: [], items: [] };
+    let publishedPush = { updatedAt: "", items: [] };
+    let auditData = { syncedAt: "", tabs: [], pdfs: [] };
+    let liveRowsByTabKey = {};
+    let allLiveRows = [];
+    let pdfMarks = {};
+    try { pdfMarks = JSON.parse(localStorage.getItem("jtv_duyet_pdf_marks") || "{}"); } catch (e) {}
+
+    const esc = (s) => String(s ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.remove("hidden");
+      clearTimeout(window.__tt);
+      window.__tt = setTimeout(() => t.classList.add("hidden"), 2800);
+    }
+
+    function unlockCheck() {
+      if (sessionStorage.getItem("jtv_partner_ok") === "1") {
+        document.getElementById("lockGate").classList.add("hidden");
+        document.getElementById("mainApp").classList.remove("hidden");
+        loadAllLiveData();
+      }
+    }
+    document.getElementById("unlockBtn").addEventListener("click", () => {
+      const code = (document.getElementById("unlockInput").value || "").trim().toUpperCase();
+      if (PARTNER_CODES.includes(code)) {
+        sessionStorage.setItem("jtv_partner_ok", "1");
+        document.getElementById("unlockErr").classList.add("hidden");
+        unlockCheck();
+      } else {
+        document.getElementById("unlockErr").classList.remove("hidden");
+      }
+    });
+    document.getElementById("unlockInput").addEventListener("keydown", e => { if (e.key === "Enter") document.getElementById("unlockBtn").click(); });
+
+    function fetchGvizTab(sheetId, gid) {
+      return new Promise((resolve) => {
+        const cb = `jtvDuyetCb_${gid}_${Math.random().toString(36).slice(2, 8)}`;
+        const timer = setTimeout(() => { delete window[cb]; resolve([]); }, 9000);
+        window[cb] = (resp) => {
+          clearTimeout(timer);
+          delete window[cb];
+          if (sc.parentNode) sc.parentNode.removeChild(sc);
+          try {
+            const rows = (resp.table.rows || []).map(r => (r.c || []).map(c => c ? (c.f || (c.v != null ? String(c.v) : "")) : ""));
+            resolve(rows);
+          } catch (e) { resolve([]); }
+        };
+        const sc = document.createElement("script");
+        sc.src = `https://docs.google.com/spreadsheets/d/${sheetId}/gviz/tq?tqx=responseHandler:${cb}&gid=${gid}&t=${Date.now()}`;
+        sc.onerror = () => { clearTimeout(timer); delete window[cb]; resolve([]); };
+        document.body.appendChild(sc);
+      });
+    }
+
+    function parseSheetMatrix(dep, tabTitle, gid, matrix) {
+      let hdrIdx = -1, cRoute = 1, cAir = 2, cMonth = 3, cDate = 4, cPrice = 5, cCom = 6, cPromo = -1;
+      for (let i = 0; i < Math.min(8, matrix.length); i++) {
+        const j = matrix[i].join(" ").toUpperCase();
+        if (j.includes("NGÀY KHỞI HÀNH") && (j.includes("GIÁ BÁN") || j.includes("COM"))) {
+          hdrIdx = i;
+          matrix[i].forEach((c, idx) => {
+            const u = String(c || "").toUpperCase().trim();
+            if (u.includes("HÀNH TRÌNH")) cRoute = idx;
+            else if (u.includes("HÃNG BAY") || u.includes("PHƯƠNG TIỆN")) cAir = idx;
+            else if (u === "THÁNG") cMonth = idx;
+            else if (u.includes("NGÀY KHỞI HÀNH")) cDate = idx;
+            else if (u.includes("GIÁ BÁN")) cPrice = idx;
+            else if (u === "COM") cCom = idx;
+            else if (u.includes("KHUYẾN MÃI") || u.includes("GIÁ KM")) cPromo = idx;
+          });
+          break;
+        }
+      }
+      if (hdrIdx === -1) return [];
+      const out = [];
+      let lastR = "", lastA = "", lastM = "";
+      for (let r = hdrIdx + 1; r < matrix.length; r++) {
+        const row = matrix[r];
+        const rt = (row[cRoute] || "").trim();
+        const air = (row[cAir] || "").trim();
+        const m = (row[cMonth] || "").trim();
+        const d = (row[cDate] || "").trim();
+        const p = (row[cPrice] || "").trim();
+        const com = (row[cCom] || "").trim();
+        const pm = cPromo >= 0 ? (row[cPromo] || "").trim() : "";
+        if (rt) { lastR = rt; lastA = air; lastM = m; }
+        else if (air) lastA = air;
+        if (m) lastM = m;
+        if (!d && !p) continue;
+        if (/NGÀY KHỞI HÀNH|KHỞI HÀNH TP/i.test(d)) continue;
+        out.push({ dep, tab: tabTitle, gid, rt: rt || lastR, air: air || lastA, m: m || lastM, d, p, com, pm });
+      }
+      return out;
+    }
+
+    async function loadAllLiveData() {
+      document.getElementById("liveTimestamp").textContent = "Đang tải dữ liệu mới nhất...";
+      try {
+        const [pendRes, pubRes, audRes] = await Promise.all([
+          fetch("./zalo-pending.json?t=" + Date.now()).then(r => r.ok ? r.json() : { items: [] }).catch(() => ({ items: [] })),
+          fetch("./push-tours.json?t=" + Date.now()).then(r => r.ok ? r.json() : { items: [] }).catch(() => ({ items: [] })),
+          fetch("./audit-data.json?t=" + Date.now()).then(r => r.ok ? r.json() : { tabs: [], pdfs: [] }).catch(() => ({ tabs: [], pdfs: [] })),
+        ]);
+        pendingState = pendRes;
+        if (Array.isArray(pendingState.items)) {
+          pendingState.items = pendingState.items.map(it => ({ ...it, checked: it.checked !== false }));
+        } else {
+          pendingState.items = [];
+        }
+        publishedPush = pubRes;
+        auditData = audRes;
+      } catch (e) {}
+
+      // Fetch live Google Sheets via gviz/tq
+      liveRowsByTabKey = {};
+      allLiveRows = [];
+      const tabsToFetch = (auditData.tabs || []).filter(t => !/^Trang tính\d+$/i.test(t.tab));
+      await Promise.all(tabsToFetch.map(async t => {
+        const sid = t.dep === "HCM" ? SHEET_ID_HCM : SHEET_ID_HN;
+        const matrix = await fetchGvizTab(sid, t.gid);
+        const parsed = parseSheetMatrix(t.dep, t.tab, t.gid, matrix);
+        liveRowsByTabKey[`${t.dep}||${t.tab}`] = parsed;
+        allLiveRows.push(...parsed);
+      }));
+
+      document.getElementById("liveTimestamp").textContent = "Cập nhật live lúc " + new Date().toLocaleTimeString("vi-VN");
+      renderKpis();
+      renderZaloTab();
+      renderPdfTab();
+      populateLiveTabDropdown();
+      renderLiveRowsTab();
+    }
+
+    function renderKpis() {
+      const uniquePdfs = new Set((auditData.pdfs || []).map(p => p.fid)).size;
+      const pdfRows = (auditData.pdfs || []).reduce((a, p) => a + (p.rows || []).length, 0);
+      const zaloCnt = (pendingState.items || []).length;
+      const isPend = pendingState.status === "pending_review";
+      document.getElementById("zaloBadge").textContent = String(zaloCnt);
+      document.getElementById("pdfBadge").textContent = String(uniquePdfs);
+      document.getElementById("liveBadge").textContent = String(allLiveRows.length);
+
+      document.getElementById("kpiBar").innerHTML = [
+        { lbl: "Kết quả quét Zalo mới nhất", val: `${zaloCnt} lịch (${isPend ? "Chờ duyệt" : "Đã phát hành"})`, sub: pendingState.updatedAt ? new Date(pendingState.updatedAt).toLocaleString("vi-VN") : "Chưa có" },
+        { lbl: "PDF Drive đang quản lý", val: `${uniquePdfs} PDF (${(auditData.pdfs || []).length} block)`, sub: `${pdfRows} ngày khởi hành (không lọc trùng)` },
+        { lbl: "Dữ liệu Live 2 Google Sheets", val: `${allLiveRows.length} dòng live`, sub: `${Object.keys(liveRowsByTabKey).filter(k => liveRowsByTabKey[k].length > 0).length} Tab có lịch bay` },
+      ].map(k => `<div class="kpi"><div class="kpi-lbl">${esc(k.lbl)}</div><div class="kpi-val">${esc(k.val)}</div><div class="kpi-sub">${esc(k.sub)}</div></div>`).join("");
+    }
+
+    function renderZaloTab() {
+      const t = pendingState.updatedAt ? new Date(pendingState.updatedAt).toLocaleString("vi-VN") : "Chưa rõ";
+      const stTxt = pendingState.status === "pending_review" ? "⏳ Đang chờ bạn kiểm duyệt" : "✅ Đã đẩy lên Google Sheet & J Menu";
+      document.getElementById("zaloMetaText").innerHTML = `Cập nhật gần nhất: <b>${esc(t)}</b> · Trạng thái: <b>${stTxt}</b>`;
+
+      const grps = pendingState.groupsScanned || [];
+      document.getElementById("groupsScannedRow").innerHTML = grps.length
+        ? `<span style="font-size:12px;color:var(--muted);font-weight:700;">Nhóm Zalo đã quét:</span> ` + grps.map(g => `<span class="badge badge-teal">${esc(g)}</span>`).join(" ")
+        : `<span class="badge badge-warn">Chưa nhận lượt quét mới từ Chrome Extension (hiện tại vẫn là dữ liệu push-tours.json cũ). Hãy bấm Quét trên Extension hoặc dán tin 3 group xuống bên dưới để kiểm duyệt ngay!</span>`;
+
+      const tb = document.getElementById("zaloReviewTbody");
+      if (!pendingState.items.length) {
+        tb.innerHTML = `<tr><td colspan="12" style="text-align:center;color:var(--muted);padding:16px;">Chưa có mục Zalo Push nào.</td></tr>`;
+      } else {
+        tb.innerHTML = pendingState.items.map((it, idx) => {
+          const isPub = (pendingState.status === "published" && it.status !== "pending_review");
+          return `
+            <tr>
+              <td><input type="checkbox" class="z-chk" data-i="${idx}" ${it.checked !== false ? "checked" : ""} /></td>
+              <td><span class="badge badge-teal">${esc(it.sourceGroup || "Zalo Push")}</span></td>
+              <td><input type="text" class="tbl-inp z-inp" data-i="${idx}" data-f="depHint" value="${esc(it.depHint || "")}" style="width:52px;" /></td>
+              <td><input type="text" class="tbl-inp z-inp" data-i="${idx}" data-f="tour" value="${esc(it.tour || "")}" style="min-width:170px;" /></td>
+              <td><input type="text" class="tbl-inp z-inp" data-i="${idx}" data-f="departDate" value="${esc(it.departDate || "")}" style="width:92px;" /></td>
+              <td><input type="text" class="tbl-inp z-inp" data-i="${idx}" data-f="price" value="${esc(it.price || "")}" style="width:86px;" /></td>
+              <td><input type="text" class="tbl-inp z-inp" data-i="${idx}" data-f="promoPrice" value="${esc(it.promoPrice || "")}" style="width:86px;" /></td>
+              <td><input type="text" class="tbl-inp z-inp" data-i="${idx}" data-f="sure" value="${esc(it.sure ?? "")}" style="width:46px;" /></td>
+              <td><input type="text" class="tbl-inp z-inp" data-i="${idx}" data-f="pend" value="${esc(it.pend ?? "")}" style="width:46px;" /></td>
+              <td><input type="text" class="tbl-inp z-inp" data-i="${idx}" data-f="com" value="${esc(it.com || "")}" style="width:76px;" /></td>
+              <td><span class="badge badge-warn">${esc(it.promo || ZaloParser.formatPromoSummary(it))}</span></td>
+              <td>${isPub ? `<span class="badge badge-ok">Đã lên Sheet</span>` : `<span class="badge badge-warn">Chờ duyệt</span>`}</td>
+            </tr>
+          `;
+        }).join("");
+      }
+
+      document.getElementById("publishedPushTbody").innerHTML = (publishedPush.items || []).map(it => `
+        <tr>
+          <td><b>${esc(it.tour)}</b></td>
+          <td>${esc(it.departDate)}</td>
+          <td>${esc(it.price)}</td>
+          <td>${esc(it.promo)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="4" style="text-align:center;color:var(--muted);">Trống</td></tr>`;
+    }
+
+    function renderPdfTab() {
+      const dep = document.getElementById("pdfDepFilter").value;
+      const q = (document.getElementById("pdfSearch").value || "").trim().toLowerCase();
+      const wrap = document.getElementById("pdfCardsWrap");
+      const list = (auditData.pdfs || []).filter(p => {
+        if (dep !== "ALL" && p.dep !== dep) return false;
+        if (q) {
+          const hay = `${p.fn} ${p.tab} ${p.rt} ${p.fld}`.toLowerCase();
+          if (!hay.includes(q)) return false;
+        }
+        return true;
+      });
+
+      const tabPdfCounts = {};
+      (auditData.pdfs || []).forEach(p => {
+        const k = `${p.dep}||${p.tab}`;
+        tabPdfCounts[k] = (tabPdfCounts[k] || 0) + (p.rows || []).length;
+      });
+
+      wrap.innerHTML = list.map(p => {
+        const k = `${p.dep}||${p.tab}`;
+        const liveCnt = (liveRowsByTabKey[k] || []).length;
+        const pdfCnt = tabPdfCounts[k] || 0;
+        const ok = liveCnt === pdfCnt;
+        const mk = pdfMarks[p.id] || { st: "", note: "" };
+        return `
+          <div class="card">
+            <div class="row between" style="margin-bottom:8px;">
+              <div>
+                <div class="row" style="gap:6px;margin-bottom:4px;">
+                  <span class="badge badge-teal">Đầu ${esc(p.dep)}</span>
+                  <span class="badge">Tab: ${esc(p.tab)}</span>
+                  <span class="badge ${ok ? "badge-ok" : "badge-err"}">${ok ? `✓ Khớp live Sheet (${pdfCnt}/${liveCnt})` : `Lệch (${pdfCnt} PDF vs ${liveCnt} Sheet)`}</span>
+                </div>
+                <div style="font-weight:800;font-size:14.5px;">${esc(p.fn)}</div>
+                <div style="font-size:12px;color:var(--muted);">Hành trình: <b>${esc(p.rt)}</b> · Com mặc định: <b>${esc(p.com || "—")}</b></div>
+              </div>
+              <div class="row">
+                <a href="${esc(p.purl)}" target="_blank" class="btn">📄 Mở PDF (${p.pgs} trang) ↗</a>
+                ${p.turl ? `<a href="${esc(p.turl)}" target="_blank" class="btn">📊 Mở Tab Sheet ↗</a>` : ""}
+                <button type="button" class="btn toggle-raw" data-id="raw-${esc(p.id)}">🔍 Xem chữ cuối PDF</button>
+              </div>
+            </div>
+            <div id="raw-${esc(p.id)}" class="pre-box hidden">${esc(p.raw)}</div>
+            <div class="table-wrap" style="margin-top:8px;">
+              <table>
+                <thead><tr><th>Tháng</th><th>Ngày khởi hành (${(p.rows || []).length} ngày)</th><th>Giá bán (PDF)</th><th>Hãng bay</th></tr></thead>
+                <tbody>
+                  ${(p.rows || []).map(r => `<tr><td>${esc(r.m)}</td><td><b>${esc(r.d)}</b></td><td style="color:var(--teal);font-weight:700;">${esc(r.p)}</td><td>${esc(r.fl || p.air)}</td></tr>`).join("")}
+                </tbody>
+              </table>
+            </div>
+            <div class="row" style="margin-top:8px;">
+              <button type="button" class="btn ${mk.st === "ok" ? "btn-primary" : ""} pdf-mark" data-id="${esc(p.id)}" data-st="ok">✓ Đúng (Duyệt)</button>
+              <button type="button" class="btn ${mk.st === "err" ? "btn-danger" : ""} pdf-mark" data-id="${esc(p.id)}" data-st="err">⚠ Cần sửa</button>
+              <input type="text" class="pdf-note" data-id="${esc(p.id)}" value="${esc(mk.note || "")}" placeholder="Ghi chú nếu sai..." style="flex:1;min-width:200px;" />
+            </div>
+          </div>
+        `;
+      }).join("") || `<div class="card">Không có PDF nào khớp bộ lọc.</div>`;
+    }
+
+    function populateLiveTabDropdown() {
+      const dep = document.getElementById("liveDepFilter").value;
+      const keys = Object.keys(liveRowsByTabKey).filter(k => (dep === "ALL" || k.startsWith(dep + "||")) && liveRowsByTabKey[k].length > 0);
+      const sel = document.getElementById("liveTabFilter");
+      sel.innerHTML = `<option value="ALL">Tất cả Tab (${keys.length})</option>` + keys.map(k => `<option value="${esc(k)}">[${k.replace("||", "] ")} (${liveRowsByTabKey[k].length})</option>`).join("");
+    }
+
+    function renderLiveRowsTab() {
+      const dep = document.getElementById("liveDepFilter").value;
+      const tabK = document.getElementById("liveTabFilter").value;
+      const q = (document.getElementById("liveSearch").value || "").trim().toLowerCase();
+      const rows = allLiveRows.filter(r => {
+        if (dep !== "ALL" && r.dep !== dep) return false;
+        if (tabK !== "ALL" && `${r.dep}||${r.tab}` !== tabK) return false;
+        if (q && !`${r.dep} ${r.tab} ${r.rt} ${r.d} ${r.p} ${r.pm} ${r.com}`.toLowerCase().includes(q)) return false;
+        return true;
+      }).slice(0, 350);
+
+      document.getElementById("liveRowsTbody").innerHTML = rows.map(r => `
+        <tr>
+          <td><b>[${esc(r.dep)}] ${esc(r.tab)}</b></td>
+          <td>${esc(r.rt)}</td>
+          <td>${esc(r.m)}</td>
+          <td><b>${esc(r.d)}</b></td>
+          <td style="color:var(--teal);font-weight:700;">${esc(r.p)}</td>
+          <td>${esc(r.com)}</td>
+          <td>${r.pm ? `<span class="badge badge-warn">${esc(r.pm)}</span>` : "—"}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="7" style="text-align:center;color:var(--muted);">Không có dữ liệu phù hợp.</td></tr>`;
+    }
+
+    async function putGitHubFile(token, path, obj, msg) {
+      const apiUrl = `https://api.github.com/repos/${GH_OWNER}/${GH_REPO}/contents/${path}`;
+      let sha;
+      const g = await fetch(`${apiUrl}?ref=${GH_BRANCH}`, { headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json" } });
+      if (g.ok) sha = (await g.json()).sha;
+      const contentB64 = btoa(unescape(encodeURIComponent(JSON.stringify(obj, null, 2))));
+      const p = await fetch(apiUrl, {
+        method: "PUT",
+        headers: { Authorization: `Bearer ${token}`, Accept: "application/vnd.github+json", "Content-Type": "application/json" },
+        body: JSON.stringify({ message: msg, content: contentB64, branch: GH_BRANCH, ...(sha ? { sha } : {}) }),
+      });
+      if (!p.ok) throw new Error(`GitHub ${path} HTTP ${p.status}`);
+    }
+
+    // Event handlers
+    document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => {
+      document.querySelectorAll(".tab-btn").forEach(x => x.classList.toggle("active", x === b));
+      document.querySelectorAll(".pane").forEach(x => x.classList.toggle("active", x.id === "pane-" + b.dataset.tab));
+    }));
+
+    document.getElementById("btnReloadAll").addEventListener("click", loadAllLiveData);
+
+    document.getElementById("chkAllZalo").addEventListener("change", e => {
+      pendingState.items.forEach(it => it.checked = e.target.checked);
+      renderZaloTab();
+    });
+
+    document.getElementById("zaloReviewTbody").addEventListener("change", e => {
+      if (e.target.classList.contains("z-chk")) {
+        pendingState.items[Number(e.target.dataset.i)].checked = e.target.checked;
+      } else if (e.target.classList.contains("z-inp")) {
+        const i = Number(e.target.dataset.i), f = e.target.dataset.f;
+        pendingState.items[i][f] = e.target.value.trim();
+        pendingState.items[i].promo = ZaloParser.formatPromoSummary(pendingState.items[i]);
+        renderZaloTab();
+      }
+    });
+
+    document.getElementById("btnParsePasteWeb").addEventListener("click", () => {
+      const grp = document.getElementById("pasteGroupHint").value.trim();
+      const txt = document.getElementById("pasteRawZalo").value;
+      const parsed = ZaloParser.parse(txt, grp);
+      if (!parsed.length) return showToast("Không tìm thấy lịch khởi hành / KM / Sure / Pend / Com trong đoạn vừa dán.");
+      pendingState.items = [...parsed, ...pendingState.items];
+      pendingState.status = "pending_review";
+      pendingState.updatedAt = new Date().toISOString();
+      if (grp && !(pendingState.groupsScanned || []).includes(grp)) pendingState.groupsScanned = [grp, ...(pendingState.groupsScanned || [])];
+      renderKpis();
+      renderZaloTab();
+      showToast(`Đã bóc ${parsed.length} dòng (đã ẩn tên người giữ chỗ) — kiểm tra rồi bấm Duyệt!`);
+    });
+
+    document.getElementById("btnCopyZaloJson").addEventListener("click", async () => {
+      const selected = pendingState.items.filter(it => it.checked !== false);
+      const txt = JSON.stringify({ updatedAt: new Date().toISOString(), items: selected }, null, 2);
+      await navigator.clipboard.writeText(txt);
+      showToast(`Đã copy ${selected.length} mục JSON!`);
+    });
+
+    document.getElementById("btnApproveSelectedZalo").addEventListener("click", async () => {
+      const token = localStorage.getItem("jtv_cfg_gh_token") || "";
+      const gasUrl = localStorage.getItem("jtv_cfg_gas_url") || "";
+      const selected = pendingState.items.filter(it => it.checked !== false).map(it => ({
+        sourceGroup: it.sourceGroup || "",
+        tour: it.tour,
+        depHint: it.depHint || "",
+        departDate: it.departDate,
+        dateKey: it.dateKey,
+        price: it.price || "",
+        promoPrice: it.promoPrice || "",
+        sure: it.sure !== "" && it.sure !== null && it.sure !== undefined ? Number(it.sure) : null,
+        pend: it.pend !== "" && it.pend !== null && it.pend !== undefined ? Number(it.pend) : null,
+        openSeats: it.openSeats ?? null,
+        isFull: Boolean(it.isFull),
+        com: it.com || "",
+        promo: ZaloParser.formatPromoSummary(it),
+      }));
+      if (!selected.length) return showToast("Hãy tick ít nhất 1 dòng để duyệt.");
+      if (!token && !gasUrl) return showToast("Chưa nhập GitHub Token hoặc Apps Script URL ở Tab 4 Cài đặt!");
+
+      showToast("⏳ Đang duyệt & đẩy dữ liệu...");
+      try {
+        const nowIso = new Date().toISOString();
+        if (token) {
+          await putGitHubFile(token, "push-tours.json", { updatedAt: nowIso, items: selected }, "Approve & publish Zalo pushes from duyet.html");
+          await putGitHubFile(token, "zalo-pending.json", { updatedAt: nowIso, status: "published", groupsScanned: pendingState.groupsScanned || [], items: selected }, "Mark Zalo review approved on duyet.html");
+        }
+        if (gasUrl) {
+          const r = await fetch(gasUrl, { method: "POST", headers: { "Content-Type": "text/plain;charset=utf-8" }, body: JSON.stringify({ action: "zalo_push", items: selected }) });
+          const j = await r.json();
+          showToast(`✓ Đã duyệt ${selected.length} mục & cập nhật ${j.updated || 0} ô Google Sheets!`);
+        } else {
+          showToast(`✓ Đã đẩy ${selected.length} mục lên GitHub!`);
+        }
+        await loadAllLiveData();
+      } catch (err) {
+        showToast("Lỗi khi đẩy: " + err.message);
+      }
+    });
+
+    document.getElementById("pdfCardsWrap").addEventListener("click", e => {
+      const tr = e.target.closest(".toggle-raw");
+      if (tr) { document.getElementById(tr.dataset.id).classList.toggle("hidden"); return; }
+      const mk = e.target.closest(".pdf-mark");
+      if (mk) {
+        const id = mk.dataset.id, st = mk.dataset.st;
+        pdfMarks[id] = { ...(pdfMarks[id] || {}), st: (pdfMarks[id]?.st === st ? "" : st) };
+        localStorage.setItem("jtv_duyet_pdf_marks", JSON.stringify(pdfMarks));
+        renderPdfTab();
+      }
+    });
+    document.getElementById("pdfCardsWrap").addEventListener("input", e => {
+      const np = e.target.closest(".pdf-note");
+      if (np) {
+        const id = np.dataset.id;
+        pdfMarks[id] = { ...(pdfMarks[id] || {}), note: np.value };
+        localStorage.setItem("jtv_duyet_pdf_marks", JSON.stringify(pdfMarks));
+      }
+    });
+    document.getElementById("pdfDepFilter").addEventListener("change", renderPdfTab);
+    document.getElementById("pdfSearch").addEventListener("input", renderPdfTab);
+
+    document.getElementById("btnCopyAuditNotes").addEventListener("click", async () => {
+      const lines = (auditData.pdfs || []).filter(p => pdfMarks[p.id]?.st === "err").map(p => `- [${p.dep} | ${p.tab}] ${p.fn}: ${pdfMarks[p.id]?.note || "Cần sửa"}`);
+      await navigator.clipboard.writeText(lines.length ? lines.join("\n") : "Tất cả PDF đã kiểm tra đều ĐÚNG.");
+      showToast("Đã copy báo cáo kiểm tra PDF!");
+    });
+
+    document.getElementById("liveDepFilter").addEventListener("change", () => { populateLiveTabDropdown(); renderLiveRowsTab(); });
+    document.getElementById("liveTabFilter").addEventListener("change", renderLiveRowsTab);
+    document.getElementById("liveSearch").addEventListener("input", renderLiveRowsTab);
+
+    document.getElementById("cfgGhToken").value = localStorage.getItem("jtv_cfg_gh_token") || "";
+    document.getElementById("cfgGasUrl").value = localStorage.getItem("jtv_cfg_gas_url") || "";
+    document.getElementById("btnSaveCfgWeb").addEventListener("click", () => {
+      localStorage.setItem("jtv_cfg_gh_token", document.getElementById("cfgGhToken").value.trim());
+      localStorage.setItem("jtv_cfg_gas_url", document.getElementById("cfgGasUrl").value.trim());
+      showToast("Đã lưu Token & URL Apps Script vào trình duyệt!");
+    });
+
+    // Optional URL param ?key=JTV2026
+    const pKey = new URLSearchParams(location.search).get("key");
+    if (pKey && PARTNER_CODES.includes(pKey.trim().toUpperCase())) sessionStorage.setItem("jtv_partner_ok", "1");
+    unlockCheck();
+  </script>
+</body>
+</html>
