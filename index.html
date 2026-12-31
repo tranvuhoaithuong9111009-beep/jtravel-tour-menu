@@ -337,6 +337,7 @@
       <option value="Đông Bắc Á">🇯🇵🇰🇷 Nhật Bản – Hàn Quốc</option>
       <option value="Đông Nam Á & Biển Đảo">🇵🇭 Biển Đảo (Cebu)</option>
       <option value="Trung Đông - Châu Phi">🇪🇬🇹🇷 Ai Cập – Thổ Nhĩ Kỳ</option>
+      <option value="Nam Á - Trung Á">🇵🇰 Pakistan – Nam Á</option>
       <option value="Âu - Mỹ - Canada - Nga">🇪🇺🇺🇸 Châu Âu – Anh – Nga – Mỹ – Canada</option>
     </select>
     <select id="marketFilter"><option value="ALL">📍 Tất cả thị trường</option></select>
@@ -498,7 +499,9 @@ const ALL_SYNC_TABS = [
   {dep:"HN", sheetId:SHEET_ID_HN, name:"CANADA", group:"Âu - Mỹ - Canada - Nga", gid:"1671285061"},
   {dep:"HN", sheetId:SHEET_ID_HN, name:"AI CẬP", group:"Trung Đông - Châu Phi", gid:"1241318149"},
   {dep:"HN", sheetId:SHEET_ID_HN, name:"CEBU - PHILIPPINES", group:"Đông Nam Á & Biển Đảo", gid:"899092902"},
-  {dep:"HN", sheetId:SHEET_ID_HN, name:"TOUR ĐƯỜNG DÀI TẾT ÂM", group:"Âu - Mỹ - Canada - Nga", gid:"20673791"}
+  {dep:"HN", sheetId:SHEET_ID_HN, name:"TOUR ĐƯỜNG DÀI TẾT ÂM", group:"Âu - Mỹ - Canada - Nga", gid:"20673791"},
+  {dep:"HCM", sheetId:SHEET_ID_HCM, name:"PAKISTAN", group:"Nam Á - Trung Á", gid:"900100000"},
+  {dep:"HN", sheetId:SHEET_ID_HN, name:"PAKISTAN", group:"Nam Á - Trung Á", gid:"900200000"}
 ];
 
 const ROUTE_PDF_MAP = {
@@ -518,9 +521,11 @@ const ROUTE_PDF_MAP = {
   "HCM||2135860553": "https://drive.google.com/file/d/1WP7-XoDol3hp6DuVaRsQUheNofHFjyRq/view?usp=drive_link",
   "HCM||2135860553||BẮC TÂN CƯƠNG – BURQIN – HEMU - CUNG ĐƯỜNG SA MẠC S21 – KARAMAYLI – URUMQI 9N8Đ (NO SHOPPING)": "https://drive.google.com/file/d/1ad9z1myOi9kyE88AsiloWEBq_nsQQGq1/view?usp=drive_link",
   "HCM||368039201": "https://drive.google.com/file/d/1arPIzBhgHiCqwF8fCEBCSof0Jv8GlSJG/view?usp=drive_link",
+  "HCM||900100000": "https://drive.google.com/file/d/1UDSJZmVN-CR3RZS4PBOuo7uJ4kZwrhQh/view?usp=drive_link",
   "HN||1383978995": "https://drive.google.com/file/d/17yBfCPEU4mBUKRKg-DFuOcyk-149AHb6/view?usp=drive_link",
   "HN||407162888": "https://drive.google.com/file/d/1WP7-XoDol3hp6DuVaRsQUheNofHFjyRq/view?usp=drive_link",
-  "HN||899092902": "https://drive.google.com/file/d/15siTe-J5UzIovIn9KF-oyDVNSup-3EyA/view?usp=drive_link"
+  "HN||899092902": "https://drive.google.com/file/d/15siTe-J5UzIovIn9KF-oyDVNSup-3EyA/view?usp=drive_link",
+  "HN||900200000": "https://drive.google.com/file/d/1UDSJZmVN-CR3RZS4PBOuo7uJ4kZwrhQh/view?usp=drive_link"
 };
 
 function lookupPdfUrl(r) {
